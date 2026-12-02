@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Léa & Noa Aventure</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background: #0f172a;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 1000px;
+      max-height: 562px;
+      background: #7dd3fc;
+      overflow: hidden;
+      border-radius: 14px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Écrans superposés (Menu & Victoire) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(3px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+    }
+    .hidden { display: none !important; }
+    h1 {
+      font-size: clamp(1.7rem, 4vw, 2.5rem);
+      color: #fde047;
+      text-shadow: 2px 3px 0 #b45309;
+      margin-bottom: 10px;
+    }
+    p.subtitle {
+      font-size: clamp(0.95rem, 2.2vw, 1.1rem);
+      color: #e2e8f0;
+      margin-bottom: 22px;
+      max-width: 520px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+    button.menu-btn {
+      padding: 14px 22px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      color: white;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s;
+    }
+    button.menu-btn:active { transform: translateY(3px); }
+    .btn-lea { background: #f43f5e; }
+    .btn-noa { background: #06b6d4; }
+    .btn-duo { background: #8b5cf6; }
+    .btn-next { background: #22c55e; }
+    .btn-menu-alt { background: #64748b; }
+
+    .controls-hint {
+      margin-top: 22px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 8px 14px;
+      border-radius: 10px;
+    }
+
+    /* HUD en haut */
+    #hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: clamp(0.75rem, 1.8vw, 0.9rem);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      white-space: nowrap;
+    }
+    #gag-banner {
+      background: #fef08a;
+      color: #854d0e;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 42%;
+    }
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .hud-btn {
+      background: #f59e0b;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+    #btn-sound {
+      background: #334155;
+      padding: 6px 10px;
+    }
+
+    /* Contrôles tactiles */
+    .controls-side {
+      position: absolute;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 15;
+    }
+    #controls-left { left: 14px; align-items: flex-start; }
+    #controls-right { right: 14px; align-items: flex-end; }
+    .player-tag {
+      font-size: 0.76rem;
+      font-weight: bold;
+      padding: 2px 9px;
+      border-radius: 8px;
+      color: white;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+    .tag-lea { background: #f43f5e; }
+    .tag-noa { background: #06b6d4; }
+    .pad-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.88);
+      background: rgba(15, 23, 42, 0.48);
+      color: white;
+      font-size: 1.4rem;
+      font-weight: bold;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(2px);
+      cursor: pointer;
+    }
+    .touch-btn.active {
+      background: rgba(255, 255, 255, 0.65);
+      color: #0f172a;
+      transform: scale(0.93);
+    }
+    .jump-btn {
+      background: rgba(234, 179, 8, 0.72);
+    }
+    .jump-solo {
+      width: 68px;
+      height: 68px;
+      font-size: 1.6rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="badge" id="level-label">Niveau 1/6</div>
+      <div class="badge" id="gag-banner">Atteignez la porte !</div>
+      <div class="hud-actions">
+        <div class="badge" id="fails-label">Surprises : 0</div>
+        <button class="hud-btn" id="btn-sound" title="Son">🔊</button>
+        <button class="hud-btn" id="btn-home">Menu</button>
+      </div>
+    </div>
+
+    <!-- Commandes Gauche -->
+    <div id="controls-left" class="controls-side hidden">
+      <span id="tag-left" class="player-tag tag-lea">LÉA</span>
+      <div class="pad-row">
+        <div class="touch-btn" id="p1-left">◀</div>
+        <div class="touch-btn" id="p1-right">▶</div>
+        <div class="touch-btn jump-btn" id="p1-jump">▲</div>
+      </div>
+    </div>
+
+    <!-- Commandes Droite (Saut en 1J, ou Noa complet en 2J) -->
+    <div id="controls-right" class="controls-side hidden">
+      <span id="tag-right" class="player-tag tag-noa">NOA</span>
+      <div class="pad-row" id="pad-right-2p">
+        <div class="touch-btn jump-btn" id="p2-jump">▲</div>
+        <div class="touch-btn" id="p2-left">◀</div>
+        <div class="touch-btn" id="p2-right">▶</div>
+      </div>
+      <div class="pad-row hidden" id="pad-right-1p">
+        <div class="touch-btn jump-btn jump-solo" id="p1-jump-solo">▲</div>
+      </div>
+    </div>
+
+    <!-- Écran Menu -->
+    <div id="menu-screen" class="overlay">
+      <h1>Léa & Noa Aventure</h1>
+      <p class="subtitle">Cours, saute… et méfie-toi des 6 niveaux pleins de pièges rigolos !</p>
+      <div class="btn-group">
+        <button class="menu-btn btn-lea" onclick="startGame('1P_LEA')">1 Joueur : Léa (10 ans)</button>
+        <button class="menu-btn btn-noa" onclick="startGame('1P_NOA')">1 Joueur : Noa (7 ans)</button>
+        <button class="menu-btn btn-duo" onclick="startGame('2P')">2 Joueurs : Léa & Noa</button>
+      </div>
+      <div class="controls-hint">
+        📱 Tactile sur écran &nbsp;|&nbsp; ⌨️ Clavier : Flèches / Espace (J1) &nbsp;•&nbsp; Z / Q / D (J2)
+      </div>
+    </div>
+
+    <!-- Écran Victoire Niveau -->
+    <div id="win-screen" class="overlay hidden">
+      <h1 id="win-title">Bravo !</h1>
+      <p class="subtitle" id="win-msg">Vous avez déjoué le piège !</p>
+      <div class="btn-group">
+        <button class="menu-btn btn-next" id="btn-next-level" onclick="nextLevel()">Niveau suivant ▶</button>
+        <button class="menu-btn btn-menu-alt" onclick="goHome()">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // --- Effets sonores Web Audio API (sans fichier externe) ---
+    const SoundFX = (() => {
+      let audioCtx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (muted) return null;
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function tone(freqStart, freqEnd, duration, type = 'sine', volume = 0.14, delay = 0) {
+        const ctxAudio = ensureCtx();
+        if (!ctxAudio) return;
+        const now = ctxAudio.currentTime + delay;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        if (freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        }
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        },
+        jump() { tone(260, 520, 0.14, 'triangle', 0.13); },
+        gag() {
+          tone(480, 740, 0.1, 'sine', 0.12, 0);
+          tone(740, 420, 0.14, 'sine', 0.12, 0.09);
+        },
+        fail() {
+          tone(340, 180, 0.16, 'triangle', 0.14, 0);
+          tone(220, 120, 0.22, 'triangle', 0.13, 0.12);
+        },
+        door() { tone(523, 659, 0.12, 'sine', 0.11); },
+        win() {
+          [523, 659, 784, 1046].forEach((f, i) => {
+            tone(f, f, 0.18, 'triangle', 0.13, i * 0.09);
+          });
+        }
+      };
+    })();
+
+    // --- État global du jeu ---
+    let gameMode = '1P_LEA'; // '1P_LEA', '1P_NOA', '2P'
+    let currentLevel = 0;
+    let failsCount = 0;
+    let isPlaying = false;
+    let gagMessageTimer = 0;
+    let confetti = [];
+    let cloudOffset = 0;
+
+    const inputs = {
+      p1: { left: false, right: false, jump: false },
+      p2: { left: false, right: false, jump: false }
+    };
+
+    function resetInputs() {
+      inputs.p1 = { left: false, right: false, jump: false };
+      inputs.p2 = { left: false, right: false, jump: false };
+      document.querySelectorAll('.touch-btn').forEach(el => el.classList.remove('active'));
+    }
+
+    // --- Définition des 6 niveaux ---
+    const levels = [
+      {
+        name: "Niveau 1/6 : La Prairie",
+        hint: "Tout a l'air calme... trop calme ?",
+        gravity: 0.52,
+        platforms: [
+          { x: 0, y: 430, w: 960, h: 110, type: 'grass' },
+          { x: 300, y: 340, w: 110, h: 22, type: 'wood' },
+          { x: 500, y: 280, w: 110, h: 22, type: 'wood' }
+        ],
+        spikes: [
+          { x: 445, y: 412, w: 42, h: 18 }
+        ],
+        door: { x: 820, y: 350, w: 48, h: 80, targetX: 820, targetY: 350, moved: false },
+        gags: [
+          {
+            triggerX: 730,
+            triggered: false,
+            run: (lvl) => {
+              lvl.door.moved = true;
+              lvl.door.targetX = 895;
+              showGagBanner("Haha ! La porte a glissé !");
+            }
+          }
+        ]
+      },
+      {
+        name: "Niveau 2/6 : Le Pont Farceur",
+        hint: "Attention où vous mettez les pieds !",
+        gravity: 0.52,
+        platforms: [
+          { x: 0, y: 430, w: 340, h: 110, type: 'grass' },
+          { x: 340, y: 430, w: 160, h: 110, type: 'trap_floor', triggered: false, shakeTimer: 0, falling: false, vy: 0 },
+          { x: 500, y: 430, w: 460, h: 110, type: 'grass' },
+          { x: 365, y: 335, w: 110, h: 22, type: 'wood' }
+        ],
+        spikes: [
+          { x: 680, y: 412, w: 42, h: 18 }
+        ],
+        door: { x: 850, y: 350, w: 48, h: 80, targetX: 850, targetY: 350 },
+        gags: [
+          {
+            triggerX: 355,
+            triggered: false,
+            run: (lvl) => {
+              const trap = lvl.platforms.find(p => p.type === 'trap_floor');
+              if (trap) {
+                trap.triggered = true;
+                trap.shakeTimer = 6;
+                showGagBanner("Oups ! Le pont s'écroule !");
+              }
+            }
+          }
+        ]
+      },
+      {
+        name: "Niveau 3/6 : Les Pics Timides",
+        hint: "Le chemin paraît bien vide...",
+        gravity: 0.52,
+        platforms: [
+          { x: 0, y: 430, w: 960, h: 110, type: 'grass' },
+          { x: 275, y: 340, w: 105, h: 22, type: 'wood' },
+          { x: 650, y: 340, w: 105, h: 22, type: 'wood' }
+        ],
+        spikes: [
+          { x: 470, y: 412, w: 42, h: 18 },
+          { id: 'pop1', x: 305, y: 432, targetY: 412, w: 42, h: 18, hidden: true },
+          { id: 'pop2', x: 680, y: 432, targetY: 412, w: 42, h: 18, hidden: true }
+        ],
+        door: { x: 860, y: 350, w: 48, h: 80, targetX: 860, targetY: 350 },
+        gags: [
+          {
+            triggerX: 230,
+            triggered: false,
+            run: (lvl) => {
+              const s = lvl.spikes.find(sp => sp.id === 'pop1');
+              if (s) s.hidden = false;
+              showGagBanner("Coucou les pics !");
+            }
+          },
+          {
+            triggerX: 605,
+            triggered: false,
+            run: (lvl) => {
+              const s = lvl.spikes.find(sp => sp.id === 'pop2');
+              if (s) s.hidden = false;
+              showGagBanner("Encore des pics surprises !");
+            }
+          }
+        ]
+      },
+      {
+        name: "Niveau 4/6 : Le Plafond Coquin",
+        hint: "Regardez au-dessus de vos têtes !",
+        gravity: 0.52,
+        platforms: [
+          { x: 0, y: 430, w: 960, h: 110, type: 'grass' },
+          { x: 215, y: 345, w: 95, h: 22, type: 'wood' },
+          { x: 340, y: 70, w: 220, h: 120, type: 'ceiling_block', targetY: 310, falling: false, landed: false }
+        ],
+        spikes: [
+          { x: 680, y: 412, w: 42, h: 18 }
+        ],
+        door: { x: 850, y: 350, w: 48, h: 80, targetX: 850, targetY: 350 },
+        gags: [
+          {
+            triggerX: 350,
+            triggered: false,
+            run: (lvl) => {
+              const blk = lvl.platforms.find(p => p.type === 'ceiling_block');
+              if (blk) blk.falling = true;
+              showGagBanner("Attention à la tête !");
+            }
+          }
+        ]
+      },
+      {
+        name: "Niveau 5/6 : Gravité Lunaire !",
+        hint: "Une porte si proche... vraiment ?",
+        gravity: 0.52,
+        platforms: [
+          { x: 0, y: 430, w: 440, h: 110, type: 'grass' },
+          { x: 580, y: 430, w: 380, h: 110, type: 'grass' },
+          { x: 450, y: 310, w: 120, h: 22, type: 'wood' },
+          { x: 610, y: 245, w: 115, h: 22, type: 'wood' },
+          { x: 775, y: 225, w: 145, h: 22, type: 'wood' }
+        ],
+        spikes: [
+          { x: 670, y: 412, w: 42, h: 18 }
+        ],
+        door: { x: 375, y: 350, w: 48, h: 80, targetX: 375, targetY: 350 },
+        gags: [
+          {
+            triggerX: 290,
+            triggered: false,
+            run: (lvl) => {
+              lvl.door.targetX = 830;
+              lvl.door.targetY = 145;
+              lvl.gravity = 0.24;
+              showGagBanner("Whoa ! Gravité lunaire !");
+            }
+          }
+        ]
+      },
+      {
+        name: "Niveau 6/6 : Le Grand Final",
+        hint: "Tous les pièges réunis, courage !",
+        gravity: 0.52,
+        platforms: [
+          { x: 0, y: 430, w: 250, h: 110, type: 'grass' },
+          { x: 250, y: 430, w: 140, h: 110, type: 'trap_floor', triggered: false, shakeTimer: 0, falling: false, vy: 0 },
+          { x: 390, y: 430, w: 270, h: 110, type: 'grass' },
+          { x: 765, y: 430, w: 195, h: 110, type: 'grass' },
+          { x: 270, y: 338, w: 100, h: 22, type: 'wood' }
+        ],
+        spikes: [
+          { id: 'pop_final', x: 515, y: 432, targetY: 412, w: 42, h: 18, hidden: true }
+        ],
+        door: { x: 815, y: 350, w: 48, h: 80, targetX: 815, targetY: 350 },
+        gags: [
+          {
+            triggerX: 265,
+            triggered: false,
+            run: (lvl) => {
+              const trap = lvl.platforms.find(p => p.type === 'trap_floor');
+              if (trap) {
+                trap.triggered = true;
+                trap.shakeTimer = 6;
+                showGagBanner("Le pont lâche encore !");
+              }
+            }
+          },
+          {
+            triggerX: 445,
+            triggered: false,
+            run: (lvl) => {
+              const s = lvl.spikes.find(sp => sp.id === 'pop_final');
+              if (s) s.hidden = false;
+              showGagBanner("Pics surprises devant !");
+            }
+          },
+          {
+            triggerX: 785,
+            triggered: false,
+            run: (lvl) => {
+              lvl.door.targetX = 895;
+              showGagBanner("Dernière esquive de la porte !");
+            }
+          }
+        ]
+      }
+    ];
+
+    let activeLevel = null;
+    let players = [];
+
+    function cloneLevel(idx) {
+      const base = levels[idx];
+      return {
+        name: base.name,
+        hint: base.hint,
+        gravity: base.gravity,
+        platforms: base.platforms.map(p => ({ ...p })),
+        spikes: base.spikes.map(s => ({ ...s })),
+        door: { ...base.door },
+        gags: base.gags.map(g => ({ ...g }))
+      };
+    }
+
+    function createPlayers() {
+      players = [];
+      if (gameMode === '1P_LEA' || gameMode === '2P') {
+        players.push({
+          id: 'p1',
+          name: 'Léa',
+          x: 55, y: 340,
+          w: 34, h: 64,
+          vx: 0, vy: 0,
+          speed: 4.4,
+          jumpForce: -12.0,
+          onGround: false,
+          facing: 1,
+          hairColor: '#fde047',
+          shirtColor: '#f43f5e',
+          pantsColor: '#3b82f6',
+          surprised: 0,
+          reachedDoor: false
+        });
+      }
+      if (gameMode === '1P_NOA' || gameMode === '2P') {
+        const ctrlId = (gameMode === '1P_NOA') ? 'p1' : 'p2';
+        players.push({
+          id: ctrlId,
+          name: 'Noa',
+          x: gameMode === '2P' ? 108 : 55,
+          y: 354,
+          w: 30, h: 50,
+          vx: 0, vy: 0,
+          speed: 4.6,
+          jumpForce: -11.8,
+          onGround: false,
+          facing: 1,
+          hairColor: '#facc15',
+          shirtColor: '#06b6d4',
+          pantsColor: '#1e293b',
+          surprised: 0,
+          reachedDoor: false
+        });
+      }
+    }
+
+    function showGagBanner(msg) {
+      const banner = document.getElementById('gag-banner');
+      banner.textContent = msg;
+      gagMessageTimer = 150;
+      players.forEach(p => p.surprised = 45);
+      SoundFX.gag();
+    }
+
+    function spawnConfetti() {
+      const colors = ['#f43f5e', '#fde047', '#22c55e', '#06b6d4', '#a855f7', '#fb923c'];
+      confetti = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 200,
+        vx: (Math.random() - 0.5) * 3.5,
+        vy: 2 + Math.random() * 3.5,
+        size: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.2
+      }));
+    }
+
+    function startGame(mode) {
+      gameMode = mode;
+      currentLevel = 0;
+      failsCount = 0;
+      confetti = [];
+      resetInputs();
+
+      document.getElementById('fails-label').textContent = `Surprises : ${failsCount}`;
+      document.getElementById('menu-screen').classList.add('hidden');
+      document.getElementById('win-screen').classList.add('hidden');
+
+      const leftCtrl = document.getElementById('controls-left');
+      const rightCtrl = document.getElementById('controls-right');
+      const tagLeft = document.getElementById('tag-left');
+      const tagRight = document.getElementById('tag-right');
+      const p1JumpLeft = document.getElementById('p1-jump');
+      const padRight2P = document.getElementById('pad-right-2p');
+      const padRight1P = document.getElementById('pad-right-1p');
+
+      leftCtrl.classList.remove('hidden');
+      rightCtrl.classList.remove('hidden');
+
+      if (mode === '2P') {
+        tagLeft.textContent = 'LÉA';
+        tagLeft.className = 'player-tag tag-lea';
+        tagRight.textContent = 'NOA';
+        tagRight.className = 'player-tag tag-noa';
+        p1JumpLeft.classList.remove('hidden');
+        padRight2P.classList.remove('hidden');
+        padRight1P.classList.add('hidden');
+      } else {
+        const isLea = mode === '1P_LEA';
+        tagLeft.textContent = isLea ? 'LÉA' : 'NOA';
+        tagLeft.className = isLea ? 'player-tag tag-lea' : 'player-tag tag-noa';
+        tagRight.textContent = 'SAUT';
+        tagRight.className = isLea ? 'player-tag tag-lea' : 'player-tag tag-noa';
+        p1JumpLeft.classList.add('hidden');
+        padRight2P.classList.add('hidden');
+        padRight1P.classList.remove('hidden');
+      }
+
+      loadLevel(0);
+    }
+
+    function loadLevel(idx) {
+      activeLevel = cloneLevel(idx);
+      createPlayers();
+      resetInputs();
+      confetti = [];
+      document.getElementById('level-label').textContent = activeLevel.name;
+      document.getElementById('gag-banner').textContent = activeLevel.hint;
+      gagMessageTimer = 0;
+      isPlaying = true;
+    }
+
+    function triggerFail(customMsg = "Hop ! On réessaie !") {
+      failsCount++;
+      document.getElementById('fails-label').textContent = `Surprises : ${failsCount}`;
+      SoundFX.fail();
+      loadLevel(currentLevel);
+      document.getElementById('gag-banner').textContent = customMsg;
+      gagMessageTimer = 110;
+    }
+
+    function nextLevel() {
+      document.getElementById('win-screen').classList.add('hidden');
+      if (currentLevel >= levels.length - 1) {
+        currentLevel = 0;
+        failsCount = 0;
+        document.getElementById('fails-label').textContent = `Surprises : 0`;
+      } else {
+        currentLevel++;
+      }
+      loadLevel(currentLevel);
+    }
+
+    function goHome() {
+      isPlaying = false;
+      resetInputs();
+      confetti = [];
+      document.getElementById('menu-screen').classList.remove('hidden');
+      document.getElementById('win-screen').classList.add('hidden');
+      document.getElementById('controls-left').classList.add('hidden');
+      document.getElementById('controls-right').classList.add('hidden');
+    }
+
+    // --- Boucle physique (pas fixe 60 FPS) ---
+    function update() {
+      cloudOffset = (cloudOffset + 0.15) % canvas.width;
+
+      // Mise à jour confettis sur l'écran de victoire final
+      for (const c of confetti) {
+        c.x += c.vx;
+        c.y += c.vy;
+        c.rot += c.vRot;
+        if (c.y > canvas.height + 20) {
+          c.y = -15;
+          c.x = Math.random() * canvas.width;
+        }
+      }
+
+      if (!isPlaying || !activeLevel) return;
+
+      if (gagMessageTimer > 0) {
+        gagMessageTimer--;
+        if (gagMessageTimer === 0) {
+          document.getElementById('gag-banner').textContent = "Direction la porte !";
+        }
+      }
+
+      // Animation de la porte (glissement / envol)
+      const door = activeLevel.door;
+      door.x += (door.targetX - door.x) * 0.15;
+      door.y += (door.targetY - door.y) * 0.12;
+
+      // Animation des pics cachés qui sortent
+      for (const sp of activeLevel.spikes) {
+        if (!sp.hidden && sp.targetY !== undefined && sp.y > sp.targetY) {
+          sp.y = Math.max(sp.targetY, sp.y - 4);
+        }
+      }
+
+      // Animation des plateformes piégées et blocs du plafond
+      for (const plat of activeLevel.platforms) {
+        if (plat.type === 'trap_floor' && plat.triggered) {
+          if (plat.shakeTimer > 0) {
+            plat.shakeTimer--;
+          } else {
+            plat.falling = true;
+            plat.vy += 0.65;
+            plat.y += plat.vy;
+          }
+        }
+        if (plat.type === 'ceiling_block' && plat.falling && !plat.landed) {
+          plat.y += 4.2;
+          if (plat.y >= plat.targetY) {
+            plat.y = plat.targetY;
+            plat.falling = false;
+            plat.landed = true;
+          }
+        }
+      }
+
+      // Physique des joueurs
+      for (const p of players) {
+        if (p.surprised > 0) p.surprised--;
+        const ctrl = inputs[p.id];
+
+        if (ctrl.left) {
+          p.vx = -p.speed;
+          p.facing = -1;
+        } else if (ctrl.right) {
+          p.vx = p.speed;
+          p.facing = 1;
+        } else {
+          p.vx = 0;
+        }
+
+        if (ctrl.jump && p.onGround) {
+          p.vy = p.jumpForce;
+          p.onGround = false;
+          SoundFX.jump();
+        }
+
+        // Déplacement horizontal + collisions latérales contre les blocs solides
+        p.x += p.vx;
+        if (p.x < 0) p.x = 0;
+        if (p.x + p.w > canvas.width) p.x = canvas.width - p.w;
+
+        for (const plat of activeLevel.platforms) {
+          if (plat.type === 'wood' || plat.falling) continue;
+          if (p.y + p.h > plat.y + 6 && p.y < plat.y + plat.h - 4) {
+            if (p.x + p.w > plat.x && p.x < plat.x + plat.w) {
+              if (p.vx > 0) p.x = plat.x - p.w;
+              else if (p.vx < 0) p.x = plat.x + plat.w;
+            }
+          }
+        }
+
+        // Déplacement vertical + collisions sol/plateformes
+        const prevTop = p.y;
+        const prevBottom = p.y + p.h;
+        p.vy += activeLevel.gravity;
+        if (p.vy > 14) p.vy = 14;
+        p.y += p.vy;
+        if (p.y < 8) {
+          p.y = 8;
+          if (p.vy < 0) p.vy = 0;
+        }
+        p.onGround = false;
+
+        for (const plat of activeLevel.platforms) {
+          if (plat.falling && plat.type === 'trap_floor') continue;
+
+          if (p.x + p.w > plat.x + 2 && p.x < plat.x + plat.w - 2) {
+            // Atterrissage sur le dessus
+            if (p.vy >= 0 && prevBottom <= plat.y + 10 && p.y + p.h >= plat.y) {
+              p.y = plat.y - p.h;
+              p.vy = 0;
+              p.onGround = true;
+            }
+            // Choc tête contre un bloc plein (ceiling_block)
+            else if (
+              plat.type === 'ceiling_block' &&
+              p.vy < 0 &&
+              prevTop >= plat.y + plat.h - 10 &&
+              p.y <= plat.y + plat.h
+            ) {
+              p.y = plat.y + plat.h;
+              p.vy = 0;
+            }
+          }
+        }
+
+        // Écrasement par le bloc du plafond en train de tomber
+        for (const plat of activeLevel.platforms) {
+          if (plat.type === 'ceiling_block' && plat.falling) {
+            if (
+              p.x + p.w - 6 > plat.x &&
+              p.x + 6 < plat.x + plat.w &&
+              p.y < plat.y + plat.h &&
+              p.y + p.h > plat.y + 10
+            ) {
+              triggerFail("Bonk ! Écrasé par le plafond !");
+              return;
+            }
+          }
+        }
+
+        // Déclenchement des gags du niveau
+        for (const gag of activeLevel.gags) {
+          if (!gag.triggered && p.x + p.w >= gag.triggerX) {
+            gag.triggered = true;
+            gag.run(activeLevel);
+          }
+        }
+
+        // Chute dans un trou
+        if (p.y > canvas.height + 10) {
+          triggerFail();
+          return;
+        }
+
+        // Collision avec les pics (seulement quand ils sont sortis)
+        for (const sp of activeLevel.spikes) {
+          if (sp.y >= 426) continue;
+          if (
+            p.x + p.w - 6 > sp.x + 3 &&
+            p.x + 6 < sp.x + sp.w - 3 &&
+            p.y + p.h > sp.y + 4 &&
+            p.y < sp.y + sp.h
+          ) {
+            triggerFail();
+            return;
+          }
+        }
+
+        // Porte de sortie
+        const wasAtDoor = p.reachedDoor;
+        p.reachedDoor = (
+          p.x + p.w > door.x + 6 &&
+          p.x < door.x + door.w - 6 &&
+          p.y + p.h > door.y + 8 &&
+          p.y < door.y + door.h
+        );
+        if (p.reachedDoor && !wasAtDoor && gameMode === '2P') {
+          SoundFX.door();
+        }
+      }
+
+      // Victoire quand tous les joueurs actifs ont atteint la porte
+      if (players.length > 0 && players.every(p => p.reachedDoor)) {
+        isPlaying = false;
+        resetInputs();
+        SoundFX.win();
+
+        const isLast = currentLevel === levels.length - 1;
+        document.getElementById('win-title').textContent =
+          isLast ? "🎉 Tous les niveaux réussis !" : "Niveau réussi !";
+        document.getElementById('win-msg').textContent = isLast
+          ? `Incroyable ${gameMode === '2P' ? 'Léa et Noa' : players[0].name} ! Terminé avec ${failsCount} surprise${failsCount > 1 ? 's' : ''}.`
+          : `Bravo ${gameMode === '2P' ? 'Léa et Noa' : players[0].name} !`;
+        document.getElementById('btn-next-level').textContent =
+          isLast ? "Rejouer depuis le début ↺" : "Niveau suivant ▶";
+
+        if (isLast) spawnConfetti();
+        document.getElementById('win-screen').classList.remove('hidden');
+      }
+    }
+
+    // --- Dessin vectoriel cartoon ---
+    function drawCharacter(p) {
+      ctx.save();
+      ctx.translate(p.x + p.w / 2, p.y);
+      ctx.scale(p.facing, 1);
+
+      const isLea = p.name === 'Léa';
+      const walkSwing = (p.vx !== 0 && p.onGround) ? Math.sin(Date.now() * 0.02) * 5 : 0;
+
+      // Jambes
+      ctx.fillStyle = p.pantsColor;
+      ctx.fillRect(-8 + walkSwing, p.h - 18, 6, 18);
+      ctx.fillRect(2 - walkSwing, p.h - 18, 6, 18);
+
+      // Corps
+      ctx.fillStyle = p.shirtColor;
+      ctx.beginPath();
+      ctx.roundRect(-11, 22, 22, p.h - 38, 6);
+      ctx.fill();
+
+      // Cheveux arrière pour Léa
+      ctx.fillStyle = p.hairColor;
+      if (isLea) {
+        ctx.beginPath();
+        ctx.roundRect(-14, 4, 24, 28, 10);
+        ctx.fill();
+      }
+
+      // Tête
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(0, 13, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Frange
+      ctx.fillStyle = p.hairColor;
+      ctx.beginPath();
+      ctx.arc(0, 10, 12.5, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Œil
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(4, 12, p.surprised > 0 ? 3.1 : 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bouche
+      if (p.surprised > 0) {
+        ctx.beginPath();
+        ctx.arc(4, 18, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(3, 16, 3, 0.1, Math.PI - 0.1);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // Prénom + coche si arrivé à la porte en 2J
+      ctx.fillStyle = p.reachedDoor ? '#15803d' : '#0f172a';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.reachedDoor ? `${p.name} ✓` : p.name, p.x + p.w / 2, p.y - 7);
+    }
+
+    function draw() {
+      // Dégradé de ciel
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Soleil
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(860, 75, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Collines douces en arrière-plan
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.arc(180, 480, 210, Math.PI, 0);
+      ctx.arc(580, 490, 250, Math.PI, 0);
+      ctx.arc(890, 475, 190, Math.PI, 0);
+      ctx.fill();
+
+      // Nuages animés
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      [[140, 82], [470, 62], [750, 102]].forEach(([cx, cy]) => {
+        const x = (cx + cloudOffset) % (canvas.width + 120) - 60;
+        ctx.beginPath();
+        ctx.arc(x, cy, 24, 0, Math.PI * 2);
+        ctx.arc(x + 22, cy - 6, 28, 0, Math.PI * 2);
+        ctx.arc(x + 46, cy, 22, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      if (!activeLevel) return;
+
+      // Plateformes
+      for (const plat of activeLevel.platforms) {
+        const shakeX = (plat.shakeTimer > 0) ? (Math.random() - 0.5) * 6 : 0;
+
+        if (plat.type === 'grass' || plat.type === 'trap_floor') {
+          ctx.fillStyle = '#92400e';
+          ctx.fillRect(plat.x + shakeX, plat.y + 14, plat.w, plat.h - 14);
+          ctx.fillStyle = plat.type === 'trap_floor' && plat.triggered ? '#84cc16' : '#22c55e';
+          ctx.fillRect(plat.x + shakeX, plat.y, plat.w, 16);
+        } else if (plat.type === 'ceiling_block') {
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 10);
+          ctx.fill();
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          // Petits yeux coquins sur le bloc !
+          ctx.fillStyle = 'white';
+          ctx.beginPath();
+          ctx.arc(plat.x + plat.w / 2 - 22, plat.y + plat.h - 32, 9, 0, Math.PI * 2);
+          ctx.arc(plat.x + plat.w / 2 + 22, plat.y + plat.h - 32, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(plat.x + plat.w / 2 - 22, plat.y + plat.h - 30, 4.5, 0, Math.PI * 2);
+          ctx.arc(plat.x + plat.w / 2 + 22, plat.y + plat.h - 30, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 7);
+          ctx.fill();
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(plat.x + 6, plat.y + 3, plat.w - 12, 4);
+        }
+      }
+
+      // Pics
+      ctx.fillStyle = '#ef4444';
+      for (const sp of activeLevel.spikes) {
+        if (sp.y >= 430) continue;
+        const count = Math.floor(sp.w / 14);
+        for (let i = 0; i < count; i++) {
+          const sx = sp.x + i * 14;
+          ctx.beginPath();
+          ctx.moveTo(sx, sp.y + sp.h);
+          ctx.lineTo(sx + 7, sp.y);
+          ctx.lineTo(sx + 14, sp.y + sp.h);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Porte de sortie
+      const d = activeLevel.door;
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(d.x - 4, d.y - 4, d.w + 8, d.h + 4, [20, 20, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.roundRect(d.x, d.y, d.w, d.h, [18, 18, 0, 0]);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(d.x + d.w - 10, d.y + d.h / 2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Personnages
+      for (const p of players) {
+        drawCharacter(p);
+      }
+
+      // Confettis de victoire
+      for (const c of confetti) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.65);
+        ctx.restore();
+      }
+    }
+
+    // Boucle principale à pas fixe (60 FPS)
+    let lastTime = performance.now();
+    let accumulator = 0;
+    const STEP = 1000 / 60;
+
+    function loop(now) {
+      const dt = Math.min(now - lastTime, 100);
+      lastTime = now;
+      accumulator += dt;
+
+      while (accumulator >= STEP) {
+        update();
+        accumulator -= STEP;
+      }
+
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // --- Liaison contrôles tactiles (multi-touch) ---
+    function bindTouchButton(elementId, playerKey, actionKey) {
+      const el = document.getElementById(elementId);
+      const start = (e) => {
+        e.preventDefault();
+        inputs[playerKey][actionKey] = true;
+        el.classList.add('active');
+      };
+      const end = (e) => {
+        e.preventDefault();
+        inputs[playerKey][actionKey] = false;
+        el.classList.remove('active');
+      };
+      el.addEventListener('touchstart', start, { passive: false });
+      el.addEventListener('touchend', end, { passive: false });
+      el.addEventListener('touchcancel', end, { passive: false });
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', end);
+      el.addEventListener('mouseleave', end);
+    }
+
+    bindTouchButton('p1-left', 'p1', 'left');
+    bindTouchButton('p1-right', 'p1', 'right');
+    bindTouchButton('p1-jump', 'p1', 'jump');
+    bindTouchButton('p1-jump-solo', 'p1', 'jump');
+    bindTouchButton('p2-left', 'p2', 'left');
+    bindTouchButton('p2-right', 'p2', 'right');
+    bindTouchButton('p2-jump', 'p2', 'jump');
+
+    // --- Support clavier (Flèches/Espace pour J1, Z/Q/D pour J2) ---
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (e.key === 'ArrowLeft') inputs.p1.left = true;
+      if (e.key === 'ArrowRight') inputs.p1.right = true;
+      if (e.key === 'ArrowUp' || e.key === ' ') inputs.p1.jump = true;
+      if (e.key === 'q' || e.key === 'Q') inputs.p2.left = true;
+      if (e.key === 'd' || e.key === 'D') inputs.p2.right = true;
+      if (e.key === 'z' || e.key === 'Z') inputs.p2.jump = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft') inputs.p1.left = false;
+      if (e.key === 'ArrowRight') inputs.p1.right = false;
+      if (e.key === 'ArrowUp' || e.key === ' ') inputs.p1.jump = false;
+      if (e.key === 'q' || e.key === 'Q') inputs.p2.left = false;
+      if (e.key === 'd' || e.key === 'D') inputs.p2.right = false;
+      if (e.key === 'z' || e.key === 'Z') inputs.p2.jump = false;
+    });
+
+    document.getElementById('btn-home').addEventListener('click', goHome);
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      const isMuted = SoundFX.toggleMute();
+      e.target.textContent = isMuted ? '🔇' : '🔊';
+    });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
